@@ -1,6 +1,21 @@
 # Layer study 1 (lr 1e-3, rank 16, 4 seeds, dev accuracy %)
 
-Defaults from the grid search (`../draft_gridsearch_1.md`). Only the layers with LoRA change. 10 layer sets x 4 seeds x 3 datasets = 120 runs on Kaggle (T4).
+**4 seeds (0, 1, 2, 3), 120 runs, lr 1e-3, rank 16.** All numbers below are means over the 4 seeds.
+
+Default config (from the grid search, `../draft_gridsearch_1.md`), only the layers with LoRA change:
+
+| setting | value |
+|---|---|
+| model | bert-base-uncased, frozen, + new classifier |
+| LoRA | rank 16, alpha 32, dropout 0.1, on query + value |
+| learning rate | 1e-3 |
+| epochs | 2 (SST-2, AG News), 4 (20 NG) |
+| batch, max tokens | 32, 128 |
+| weight decay, warmup | 0.01, 6% |
+| data | train 20000 (20 NG: all), dev 2000 (SST-2: half of validation, 436) |
+| runs | 10 layer sets x 4 seeds x 3 datasets = 120, Kaggle T4 |
+
+Notebook: `Experiment/Draft_addLayerStudy.ipynb`.
 
 | LoRA in layers | SST-2 | AG News | 20 NG |
 |---|---|---|---|
