@@ -1,0 +1,75 @@
+% The study in one picture, read from left to right: three kinds of text run through frozen BERT with LoRA
+% and come out as what each LoRA setting is worth. Included by paper_results.tex with \input{fig_gist}.
+% Right part: dev accuracy in points above the full-size probe on frozen layer 12 (86.0 / 91.0 / 66.3),
+% from layer_summary.csv (sets 12 and 1-12), rank_results.csv (rank 1 and 32) and frozen_probe_full.csv.
+\begin{tikzpicture}[font=\footnotesize, >=stealth, x=1.08cm, y=1cm]
+  \definecolor{lora}{HTML}{0072B2}
+  \definecolor{rank}{HTML}{D55E00}
+  \tikzset{
+    head/.style={font=\footnotesize, anchor=west, inner sep=0pt},
+    flow/.style={->, gray!70!black, line width=0.5pt},
+    pics/page/.style args={#1/#2/#3}{code={
+      \draw[gray, fill=white] (0,0) -- (#1,0) -- (#1,#2-0.09) -- (#1-0.09,#2) -- (0,#2) -- cycle;
+      \foreach \l in {1,...,#3} {\draw[gray!45, line width=0.35pt] (0.06,#2-0.08-0.085*\l) -- (#1-0.06,#2-0.08-0.085*\l);}
+    }},
+  }
+  \def\ya{2.8} \def\yb{1.9} \def\yc{0.8}                 % one row per dataset, the same on both sides
+
+  % ---------- a: three kinds of text ----------
+  \node[head] at (0,3.95) {\textbf{a}\ \ three kinds of text};
+  \pic at (0,\ya-0.14) {page={0.5/0.28/1}};
+  \pic at (0,\yb-0.24) {page={0.5/0.48/4}};
+  \pic at (0,\yc-0.55) {page={0.5/1.1/11}};
+  \draw[densely dashed] (-0.05,\yc+0.03) -- (0.55,\yc+0.03);
+  \foreach \y/\name/\kind in {\ya/SST-2/{sentence, 2 classes}, \yb/AG News/{news snippet, 4 classes}, \yc/20 Newsgroups/{long post, 20 classes}} {
+    \node[anchor=west, inner sep=0pt] at (0.95,\y+0.13) {\name};
+    \node[anchor=west, inner sep=0pt, font=\scriptsize, gray] at (0.95,\y-0.15) {\kind};
+    \draw[flow] (3.55,\y) -- (4.42,\y);
+  }
+
+  % ---------- b: frozen BERT, layers from left to right, with the two settings ----------
+  \node[head] at (4.5,3.95) {\textbf{b}\ \ frozen BERT-base with LoRA};
+  \foreach \i in {1,...,12} {
+    \pgfmathsetmacro\x{4.5+0.3*(\i-1)}
+    \draw[fill=gray!15, draw=gray!60] (\x,0.25) rectangle (\x+0.24,3.1);
+    \ifnum\i>9 \draw[fill=lora!40, draw=lora] (\x+0.02,3.2) rectangle (\x+0.22,3.4);
+    \else \draw[draw=lora!60, densely dotted] (\x+0.02,3.2) rectangle (\x+0.22,3.4); \fi
+  }
+  \foreach \y in {\ya,\yb,\yc} {\draw[white, line width=0.8pt] (4.5,\y) -- (8.04,\y);}       % the three texts run through
+  \foreach \i/\x in {1/4.62, 4/5.52, 8/6.72, 12/7.92} {\node[font=\tiny, gray!50!black] at (\x,0.1) {\i};}
+  \node[font=\scriptsize, gray!50!black] at (6.27,-0.17) {layer};
+  % setting 1: which layers carry LoRA
+  \draw[lora, <->] (4.5,3.6) -- (8.04,3.6);
+  \node[font=\scriptsize, lora, fill=white, inner sep=1.5pt] at (6.27,3.6) {LoRA in the last $n$ layers};
+  % classifier
+  \draw[fill=lora!40, draw=lora] (8.2,0.25) rectangle (8.62,3.1);
+  \node[font=\scriptsize, rotate=90] at (8.41,1.675) {linear layer on [CLS]};
+  % setting 2: the rank of one update
+  \draw[rank, densely dotted] (8.04,3.3) -- (8.82,3.42);
+  \draw[fill=rank!30, draw=rank] (8.82,3.22) rectangle ++(0.08,0.4);
+  \draw[fill=rank!30, draw=rank] (8.95,3.54) rectangle ++(0.36,0.08);
+  \node[font=\scriptsize, rank, anchor=west, inner sep=0pt] at (9.0,3.33) {rank $r$};
+
+  % ---------- c: what each setting is worth ----------
+  \def\ox{10.75} \def\sc{0.43}                           % the frozen probe is the origin, cm per point
+  \node[head] at (9.95,3.95) {\textbf{c}\ \ gain over a probe on frozen BERT};
+  \draw[gray] (\ox,0.25) -- (\ox,3.35);
+  \node[font=\tiny, gray!50!black, anchor=south east, inner sep=1pt] at (\ox+0.05,3.35) {probe};
+  \draw (\ox-0.35,0.25) -- (\ox+7.4*\sc,0.25);
+  \foreach \t in {0,2,4,6} {\draw (\ox+\t*\sc,0.25) -- ++(0,-0.06) node[below, font=\tiny, inner sep=1.5pt] {\t};}
+  \node[font=\scriptsize, gray!50!black] at (\ox+3.5*\sc,-0.17) {dev accuracy [points]};
+  \foreach \y/\la/\lb/\lg/\ra/\rb/\rg/\say in {
+      \ya/4.9/5.2/{+0.3}/3.9/4.6/{+0.6}/{one top layer,\\low rank},
+      \yb/0.9/2.6/{+1.7}/1.4/2.6/{+1.2}/{both help\\a little},
+      \yc/-0.3/6.0/{+6.3}/1.2/6.8/{+5.5}/{all layers first,\\then rank}} {
+    \draw[flow] (8.62,\y) -- (\ox-0.42,\y);
+    \draw[lora, line width=2.2pt] (\ox+\la*\sc,\y+0.14) -- (\ox+\lb*\sc,\y+0.14);
+    \node[anchor=west, font=\scriptsize, lora, inner sep=2pt] at (\ox+\lb*\sc,\y+0.14) {\lg};
+    \draw[rank, line width=2.2pt] (\ox+\ra*\sc,\y-0.14) -- (\ox+\rb*\sc,\y-0.14);
+    \node[anchor=west, font=\scriptsize, rank, inner sep=2pt] at (\ox+\rb*\sc,\y-0.14) {\rg};
+    \node[anchor=west, align=left, font=\scriptsize, inner sep=0pt] at (\ox+8.6*\sc,\y) {\say};
+  }
+  % what the two colours mean, tied to the settings in b
+  \node[anchor=west, font=\scriptsize, lora, inner sep=0pt] at (\ox+0.45,3.55) {last layer $\to$ all 12};
+  \node[anchor=west, font=\scriptsize, rank, inner sep=0pt] at (\ox+2.75,3.55) {rank 1 $\to$ 32};
+\end{tikzpicture}
